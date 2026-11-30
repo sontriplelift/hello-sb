@@ -222,7 +222,7 @@ public class RefreshTokenService {
 
   // Một câu UPDATE: chỉ sửa cột revoked_at, và là câu lệnh mới nên thấy được
   // mọi token đã commit trước đó (kể cả token vừa sinh ra từ rotation)
-  private void revokeAllActiveTokens(String username, Instant now) {
+  protected void revokeAllActiveTokens(String username, Instant now) {
     int revoked = refreshTokenRepository.revokeAllActiveByUsername(username, now);
 
     logger.debug("Revoked {} active refresh tokens", revoked);

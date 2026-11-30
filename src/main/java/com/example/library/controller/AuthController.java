@@ -2,6 +2,7 @@ package com.example.library.controller;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -18,9 +19,12 @@ import com.example.library.dto.LogoutRequest;
 import com.example.library.dto.RefreshRequest;
 import com.example.library.dto.RefreshResult;
 import com.example.library.dto.RefreshTokenResult;
+import com.example.library.dto.RegisterRequest;
+import com.example.library.dto.RegisterResponse;
 import com.example.library.dto.TokenResponse;
 import com.example.library.exception.ErrorResponse;
 import com.example.library.exception.InvalidRefreshTokenException;
+import com.example.library.service.AuthService;
 import com.example.library.service.RefreshTokenService;
 import com.example.library.service.TokenService;
 
@@ -42,14 +46,49 @@ public class AuthController {
   private final AuthenticationManager authenticationManager;
   private final TokenService tokenService;
   private final RefreshTokenService refreshTokenService;
+  private final AuthService authService;
 
   public AuthController(
       AuthenticationManager authenticationManager,
       TokenService tokenService,
-      RefreshTokenService refreshTokenService) {
+      RefreshTokenService refreshTokenService,
+      AuthService authService) {
     this.authenticationManager = authenticationManager;
     this.tokenService = tokenService;
     this.refreshTokenService = refreshTokenService;
+    this.authService = authService;
+  }
+
+  @Operation(summary = "Register new user")
+   @ApiResponses({
+    @ApiResponse(
+      responseCode = "200",
+      description = "Login successful"
+    ),
+    @ApiResponse(
+      responseCode = "400",
+      description = "Invalid request",
+      content = @Content(
+        schema = @Schema(implementation = ErrorResponse.class)
+      )
+    ),
+    @ApiResponse(
+      responseCode = "409",
+      description = "Username already exists",
+      content = @Content(
+        schema = @Schema(implementation = ErrorResponse.class)
+      )
+    )
+  })
+  @PostMapping("/register")
+  public ResponseEntity<RegisterResponse> register(
+    @Valid @RequestBody RegisterRequest registerRequest
+  ) {
+    RegisterResponse response = authService.register(registerRequest);
+
+    return ResponseEntity
+        .status(HttpStatus.CREATED)
+        .body(response);
   }
 
   @Operation(summary = "Login to the application")

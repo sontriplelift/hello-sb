@@ -37,7 +37,7 @@ public class User {
   @Column(nullable = false, updatable = false)
   private Instant createdAt;
 
-  protected User() {
+  public User() {
   }
 
   public User(String username, String passwordHash, Role role, Boolean enabled) {
