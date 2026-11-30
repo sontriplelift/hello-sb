@@ -1136,6 +1136,7 @@ Gợi ý các cột:
 - Chuyển entity sang `UserDetails`: dùng `User.builder()` với `.disabled(!enabled)`.
 - **Bỏ** bean `InMemoryUserDetailsManager` trong `SecurityConfig` (giữ dạng comment nếu bạn muốn).
 - `AuthenticationConfig` và `RefreshTokenService` **không cần sửa dòng nào**. Câu hỏi 3 sẽ hỏi vì sao.
+- ⚠️ Để class này **chỉ** làm việc tải user. Nếu gộp cả đổi mật khẩu / khoá user (cần gọi `RefreshTokenService`) vào cùng class thì sẽ thành vòng phụ thuộc, vì `RefreshTokenService` lại cần `UserDetailsService`. Tách logic nghiệp vụ sang một service khác.
 
 ### 13.4 Tạo tài khoản ban đầu
 Viết một `ApplicationRunner` (hoặc `CommandLineRunner`):

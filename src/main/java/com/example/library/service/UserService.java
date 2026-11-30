@@ -9,8 +9,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -26,7 +24,7 @@ import com.example.library.exception.InvalidRequestException;
 import com.example.library.repository.UserRepository;
 
 @Service
-public class UserService implements UserDetailsService {
+public class UserService {
 
   private final UserRepository userRepository;
   private final PasswordEncoder passwordEncoder;
@@ -55,25 +53,13 @@ public class UserService implements UserDetailsService {
       }
     }
   }
-  
-  public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-    User user = userRepository.findByUsername(username)
-      .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
-
-    return org.springframework.security.core.userdetails.User
-      .withUsername(username)
-      .password(user.getPasswordHash())
-      .roles(user.getRole().name())
-      .disabled(!user.getEnabled())
-      .build();
-  }
 
   @Transactional
   public void changePassword(String username, ChangePasswordRequest changePasswordRequest) {
     User user = userRepository.findByUsername(username)
       .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
 
-    if (passwordEncoder.matches(user.getPasswordHash(), changePasswordRequest.newPassword())) {
+    if (!passwordEncoder.matches(changePasswordRequest.currentPassword(), user.getPasswordHash())) {
       throw new BusinessException("Current password is incorrect");
     }
 
@@ -92,7 +78,7 @@ public class UserService implements UserDetailsService {
 
     if (!enabled) {
       refreshTokenService.revokeAllActiveTokens(username, Instant.now());
-    } 
+    }
   }
 
   // @Transactional(readOnly = true)
