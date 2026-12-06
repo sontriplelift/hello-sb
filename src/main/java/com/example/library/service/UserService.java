@@ -7,6 +7,7 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -21,6 +22,7 @@ import com.example.library.dto.UserResponse;
 import com.example.library.entity.User;
 import com.example.library.exception.BusinessException;
 import com.example.library.exception.InvalidRequestException;
+import com.example.library.mapper.UserMapper;
 import com.example.library.repository.UserRepository;
 
 @Service
@@ -29,17 +31,20 @@ public class UserService {
   private final UserRepository userRepository;
   private final PasswordEncoder passwordEncoder;
   private final RefreshTokenService refreshTokenService;
+  private final UserMapper userMapper;
 
   private static final Logger logger = LoggerFactory.getLogger(AuthorService.class);
 
   public UserService(
     UserRepository userRepository,
     PasswordEncoder passwordEncoder,
-    RefreshTokenService refreshTokenService
+    RefreshTokenService refreshTokenService,
+    UserMapper userMapper
   ) {
     this.userRepository = userRepository;
     this.passwordEncoder = passwordEncoder;
     this.refreshTokenService = refreshTokenService;
+    this.userMapper = userMapper;
   }
 
   private static final Set<String> ALLOWED_SORT_FIELDS = Set.of(
@@ -69,11 +74,20 @@ public class UserService {
   }
 
   @Transactional
-  public void updateUserStatus(String username, UpdateUserStatusRequest updateUserStatusRequest) {
+  public void updateUserStatus(
+    String username,
+    UpdateUserStatusRequest updateUserStatusRequest,
+    String currentUsername
+  ) {
+    Boolean enabled = updateUserStatusRequest.enabled();
+
+    if (!enabled && username.equalsIgnoreCase(currentUsername)) {
+        throw new BusinessException("You cannot disable your own account");
+    }
+
     User user = userRepository.findByUsername(username)
       .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
 
-    Boolean enabled = updateUserStatusRequest.enabled();
     user.setEnabled(enabled);
 
     if (!enabled) {
@@ -81,23 +95,17 @@ public class UserService {
     }
   }
 
-  // @Transactional(readOnly = true)
-  // public PageResponse<UserResponse> searchUsers(
-  //   String username,
-  //   String role,
-  //   Pageable pageable
-  // ) {
-  //   logger.debug(
-  //       "Searching users with username={}, role={}, page={}, size={}, sort={}",
-  //       username,
-  //       role,
-  //       pageable.getPageNumber(),
-  //       pageable.getPageSize(),
-  //       pageable.getSort()
-  //   );
+  @Transactional(readOnly = true)
+  public PageResponse<UserResponse> getUsers() {
+    Pageable pageable = PageRequest.of(
+        0,
+        10,
+        Sort.by(Sort.Direction.DESC, "id")
+    );
+    Page<User> userPage = userRepository.findAll(pageable);
 
-  //   validateSort(pageable);
+    Page<UserResponse> responsePage = userPage.map(userMapper::toResponse);
 
-  //   Page<User> userPage;
-  // }
+    return PageResponse.from(responsePage);
+  }
 }

@@ -83,4 +83,8 @@ public class User {
     this.enabled = enabled;
   }
 
+  public Instant getCreatedAt() {
+    return createdAt;
+  }
+
 }

@@ -31,3 +31,7 @@ library:
       secret: ${JWT_SECRET:}
       expiration: 1h
       refresh-expiration: 7d
+
+  refresh-token-cleanup:
+    cron: "0 0 3 * * *"
+    retention: 1d

@@ -47,11 +47,14 @@ public class SecurityConfig {
 
             // endpoint login phải được phép truy cập mà không cần token
             .requestMatchers(HttpMethod.POST,
-                "/api/auth/login", 
-                "/api/auth/register", 
-                "/api/auth/refresh", 
+                "/api/auth/login",
+                "/api/auth/register",
+                "/api/auth/refresh",
                 "/api/auth/logout"
             ).permitAll()
+
+            // Phải đặt trước GET /api/** permitAll
+            .requestMatchers(HttpMethod.GET, "/api/users").hasRole(Role.ADMIN.name())
 
             // GET API: cho phép mọi người truy cập
             .requestMatchers(HttpMethod.GET, "/api/**").permitAll()
@@ -59,6 +62,7 @@ public class SecurityConfig {
             .requestMatchers(HttpMethod.PUT, "/api/users/me/password").authenticated()
 
             .requestMatchers(HttpMethod.PATCH, "/api/users/*/status").hasRole(Role.ADMIN.name())
+
             // POST, PUT, DELETE API: chỉ ADMIN
             .requestMatchers(
                 HttpMethod.POST, "/api/**")

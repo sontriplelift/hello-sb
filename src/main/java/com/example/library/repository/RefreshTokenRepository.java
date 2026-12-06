@@ -70,4 +70,19 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
   int revokeAllActiveByUsername(
       @Param("username") String username,
       @Param("now") Instant now);
+
+  // rt.expiresAt < :cutoff: token đã hết hạn và đã qua khoảng giữ lại.
+  // NOT EXISTS: không có token nào khác đang tham chiếu đến token này qua replacedById.
+  // Trả về int: số bản ghi thực tế bị xóa.
+  @Modifying
+  @Query("""
+      DELETE FROM RefreshToken rt
+      WHERE rt.expiresAt < :cutoff
+        AND NOT EXISTS (
+            SELECT 1
+            FROM RefreshToken ref
+            WHERE ref.replacedById = rt.id
+        )
+      """)
+  int deleteExpiredUnreferencedTokens(@Param("cutoff") Instant cutoff);
 }

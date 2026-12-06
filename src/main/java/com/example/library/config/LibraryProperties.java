@@ -19,7 +19,10 @@ public record LibraryProperties(
     Api api,
     @Valid
     @NotNull
-    Security security) {
+    Security security,
+    @Valid
+    @NotNull
+    RefreshTokenCleanup refreshTokenCleanup) {
 
   public record Api(
       @NotBlank(message = "library.api.title must not be blank")
@@ -63,6 +66,19 @@ public record LibraryProperties(
     @AssertTrue(message = "Refresh expiration must be positive")
     public boolean isRefreshExpirationPositive() {
       return refreshExpiration != null && !refreshExpiration.isZero() && !refreshExpiration.isNegative();
+    }
+  }
+
+  public record RefreshTokenCleanup(
+    @NotBlank(message = "library.refresh-token-cleanup.cron must not be blank")
+    String cron,
+
+    @NotNull(message = "library.refresh-token-cleanup.retention must not be null")
+    Duration retention
+  ) {
+    @AssertTrue(message = "Retention must be positive")
+    public boolean isRetentionPositive() {
+      return retention != null && !retention.isZero() && !retention.isNegative();
     }
   }
 }
